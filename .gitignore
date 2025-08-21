@@ -1,0 +1,15 @@
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+vendor/
+composer.lock
+.env
+.env.* 
+*.env
+*.local
+config.php
+db_credentials.ph
+*.log
+storage/
+cache/

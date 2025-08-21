@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Default Risk Predictor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .container {
+            max-width: 800px;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+
+    <div class="container mx-auto p-8 bg-white rounded-xl shadow-lg border border-gray-200">
+        <h1 class="text-3xl font-bold text-center text-gray-800 mb-6">Economic Default Risk Predictor</h1>
+        <p class="text-center text-gray-500 mb-8">Enter the economic data to predict the likelihood of high default risk.</p>
+
+        <form id="predictionForm" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+            <!-- Inflation -->
+            <div>
+                <label for="inflation" class="block text-sm font-medium text-gray-700">Inflation</label>
+                <input type="number" id="inflation" name="inflation" step="0.01" placeholder="e.g., 5.99" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2.5">
+            </div>
+
+            <!-- GDP -->
+            <div>
+                <label for="gdp" class="block text-sm font-medium text-gray-700">GDP</label>
+                <input type="number" id="gdp" name="gdp" step="0.01" placeholder="e.g., 1.58" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2.5">
+            </div>
+
+            <!-- Capital Rate -->
+            <div>
+                <label for="capital_rate" class="block text-sm font-medium text-gray-700">Capital Rate</label>
+                <input type="number" id="capital_rate" name="capital_rate" step="0.01" placeholder="e.g., 21.79" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2.5">
+            </div>
+
+            <!-- Lending Rate -->
+            <div>
+                <label for="lending_rate" class="block text-sm font-medium text-gray-700">Lending Rate</label>
+                <input type="number" id="lending_rate" name="lending_rate" step="0.01" placeholder="e.g., 8.34" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2.5">
+            </div>
+
+            <!-- Export Rate -->
+            <div>
+                <label for="export_rate" class="block text-sm font-medium text-gray-700">Export Rate</label>
+                <input type="number" id="export_rate" name="export_rate" step="0.01" placeholder="e.g., 12.24" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2.5">
+            </div>
+
+            <!-- Import Rate -->
+            <div>
+                <label for="import_rate" class="block text-sm font-medium text-gray-700">Import Rate</label>
+                <input type="number" id="import_rate" name="import_rate" step="0.01" placeholder="e.g., 39.26" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2.5">
+            </div>
+        </form>
+
+        <div class="mt-8 flex justify-center">
+            <button id="predictBtn" type="button" class="px-8 py-3 bg-indigo-600 text-white font-semibold rounded-full shadow-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors duration-200">
+                Predict Default Risk
+            </button>
+        </div>
+
+        <div id="resultContainer" class="mt-8 text-center text-xl font-bold">
+            <div id="loadingIndicator" class="hidden text-gray-500">
+                <svg class="animate-spin h-5 w-5 mr-3 inline-block" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Processing...
+            </div>
+            <p id="predictionText" class=""></p>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('predictionForm');
+        const predictBtn = document.getElementById('predictBtn');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const predictionText = document.getElementById('predictionText');
+
+        predictBtn.addEventListener('click', async () => {
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData.entries());
+
+            // Simple validation
+            const values = Object.values(data);
+            if (values.some(v => v === '')) {
+                predictionText.textContent = "Please fill in all fields.";
+                predictionText.className = "text-red-500 font-semibold";
+                return;
+            }
+
+            loadingIndicator.classList.remove('hidden');
+            predictionText.textContent = '';
+            
+            // Construct the prompt for the LLM
+            const prompt = `Based on the following economic data, what is the predicted default risk?
+            Data:
+            - inflation: ${data.inflation}
+            - gdp: ${data.gdp}
+            - capital_rate: ${data.capital_rate}
+            - lending_rate: ${data.lending_rate}
+            - export_rate: ${data.export_rate}
+            - import_rate: ${data.import_rate}
+            
+            The prediction should be a single word: "High Risk" or "Low Risk". Do not provide any other text, explanation, or numerical value.
+            `;
+            
+            // Call the LLM to get a prediction
+           
+            const apiUrl = `http://localhost:5000/predict`;
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+                
+                if (result.candidates && result.candidates.length > 0 && result.candidates[0].content && result.candidates[0].content.parts && result.candidates[0].content.parts.length > 0) {
+                    const text = result.candidates[0].content.parts[0].text.trim();
+                    if (text === "High Risk") {
+                        predictionText.textContent = "Predicted Default Risk: High Risk 📈";
+                        predictionText.className = "text-red-600 font-bold text-2xl";
+                    } else if (text === "Low Risk") {
+                        predictionText.textContent = "Predicted Default Risk: Low Risk ✅";
+                        predictionText.className = "text-green-600 font-bold text-2xl";
+                    } else {
+                        predictionText.textContent = "Could not get a clear prediction.";
+                        predictionText.className = "text-yellow-600 font-semibold";
+                    }
+                } else {
+                    predictionText.textContent = "Error: Could not get a valid response from the model.";
+                    predictionText.className = "text-red-500 font-semibold";
+                }
+
+            } catch (error) {
+                console.error("Fetch error:", error);
+                predictionText.textContent = "An error occurred while making the prediction.";
+                predictionText.className = "text-red-500 font-semibold";
+            } finally {
+                loadingIndicator.classList.add('hidden');
+            }
+        });
+    </script>
+
+</body>
+</html>
